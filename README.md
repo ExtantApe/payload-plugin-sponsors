@@ -38,10 +38,14 @@ private contacts, and **sponsor updates written and sent from the admin**.
 
 **On its own.** Sponsors needs Payload's Lexical editor, an upload collection for logos (`media` by default) and working email (`payload.sendEmail`, or your own `sendEmail`). It doesn't import any other plugin.
 
+**Needs.** Payload `^3.80.0`, `@payloadcms/next` `^3.80.0`, `@payloadcms/richtext-lexical` `^3.80.0`, `@payloadcms/ui` `^3.80.0` and React `>=19` as peer dependencies. No other EXTANT APE plugin is required.
+
 **Works with:**
 
 - **Membership** (`@extantape/payload-plugin-membership`): from Membership's `onStatusChange`, your site calls `upsertListing()` and `retireListing()`, so members of a tier marked "Members are listed as sponsors" show up here and leave when they cancel. Neither plugin imports the other.
 - **Multi-tenant** (`@payloadcms/plugin-multi-tenant`): add the tenant field with `overrides` and set `scopeField`, and new sponsors are placed A–Z within their own site.
+
+**Color Theory.** No direct link. Its admin screens use Payload's `--theme-*` colors, so they follow Color Theory's admin colors when its `applyToAdmin` option is on.
 
 **Family.** Sponsors is in the Patronage family, with Membership, Backing, Credits, Printify and Roadmap. Backing and Credits are named but not built yet, and the families are a working draft that may change.
 
