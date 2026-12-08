@@ -28,6 +28,11 @@ private contacts, and **sponsor updates written and sent from the admin**.
   recoveries at once give one winner, and a send that wakes up after being recovered stops
   without emailing anyone else. One limit: if the server stops just after an email goes out
   but before it is recorded, that one contact can get the update twice.
+- **Website links**: the website must start with `https://` or `http://` and can't hold a user
+  name or password. Anything else is refused when it's saved, through the admin, REST, GraphQL,
+  the Local API, bulk updates and `upsertListing()`. A value saved before this check that breaks
+  the rule reads back as `null`, so a page that links it never gets another kind of link. The
+  check is exported as `safeHttpUrl()` and `validateHttpUrl()` for your own fields.
 - **Archive first**: archiving hides a sponsor from the public page and from updates while
   keeping their history; restore any time. Deleting stays available for mistakes.
 - **Overview** at `/admin/sponsors`: logos by tier, add, archive/restore, email sponsors.

@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2026-12-08: website links
+
+Suite: 29 tests before, 88 after. `test/website.test.ts` (59 tests, 48 of them one per unsafe value: once for the check itself, once through the Local API) on a real Payload with an in-memory MongoDB.
+
+- **Promise: only http and https web addresses are stored.** The field's `validate` (for the admin form's message), a save hook that refuses the same values where Payload skips `validate` (it does where an admin condition hides a field), and a trim before validation. "checks the field in the admin form too" pins the `validate`; "refuses an unsafe website even where an admin condition hides the field" covers the save hook. Covered by "refuses %j" (the pure check, 24 values: three schemes in mixed case, `//host`, leading whitespace and control characters, a tab or newline inside the address that the URL parser would drop, every sign-in form including an empty one and one hidden before an `@`, other schemes, missing slashes, a backslash, a bare host and a relative path), "refuses %j on create and update through the Local API", "refuses a bulk update through the Local API", "refuses REST create, update and bulk update with 400", "refuses GraphQL create and update" and "refuses a listing from another plugin…". Each checks nothing was written.
+- **Promise: a normal address still works**, stored trimmed in the database, through the Local API, REST and GraphQL: "stores a normal https address…".
+- **Promise: only a safe value is read back.** An unsafe value written straight to the database (as one saved before the check would be) reads as `null` through the Local API, REST signed in and as a visitor, GraphQL and `getSponsors()`: "reads an unsafe stored value as null everywhere". It doesn't block an opt-out on that sponsor: "still lets an opt-out through…".
+- **Mutation checks.** Each was made on the file and restored: removing `validate` (1 test fails), the save hook (1), the read hook (2), the trim (1), the check on anything before an `@` (2), the control character check (4) and `upsertListing()`'s own check (1, its message). Removing the URL parser's user name and password check fails nothing: the `@` check before it already refuses every such value, so it stays as a second line.
+- **Skipped.** The admin form's error message in a browser (Payload's own display of a field error). Postgres. A host field replaced through `overrides` is the host's own rule.
+
 ## 2026-11-26: 14-day check
 
 - Changes since 2026-11-26, the entry below: only its merge (79cd4a3). Changes since 2026-11-11, the last entry before it: the 0.3.2 release (b523b49), EXTANT APE named as the copyright holder (8123060, a7226e1), the move to `@extantape` (26d7851, which changes the package name in three admin component paths in `src/collections.ts` and `src/plugin.ts`), two docs edits (d2a853c, f190a9a), and the public-read tests in the entry below (4fd2711, tests only).
