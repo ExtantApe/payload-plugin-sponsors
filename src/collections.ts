@@ -3,6 +3,7 @@ import { generateKeyBetween } from 'payload/shared'
 
 import { isManager } from './access.js'
 import type { ResolvedSponsors } from './types.js'
+import { urlField } from './urlField.js'
 
 const notArchived: Where = { or: [{ archivedAt: { exists: false } }, { archivedAt: { equals: null } }] }
 /** Public: listed and not archived. */
@@ -74,7 +75,7 @@ export function sponsorsCollection(o: ResolvedSponsors): CollectionConfig {
         type: 'row',
         fields: [
           { name: 'logo', type: 'upload', relationTo: o.uploads as never, admin: { width: '50%', description: 'Their logo, with permission.' } },
-          { name: 'website', type: 'text', admin: { width: '50%', description: 'https://…' } },
+          urlField('website', { admin: { width: '50%', description: 'A web address starting with https:// or http://.' } }),
         ],
       },
       ...(o.tiers ? [{ name: 'tier', type: 'relationship' as const, relationTo: o.tiers as never, admin: { position: 'sidebar' as const } }] : []),

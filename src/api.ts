@@ -5,6 +5,7 @@ import type { CollectionSlug, Payload, Where } from 'payload'
 import { sendingAllowed } from './access.js'
 import { publicSponsors } from './collections.js'
 import type { ExternalListing, ResolvedSponsors } from './types.js'
+import { httpUrlMessage, validateHttpUrl } from './url.js'
 
 export const sponsorsOf = (payload: Payload) => payload.config.custom?.sponsors as ResolvedSponsors
 const idOf = (v: unknown) => (v && typeof v === 'object' ? String((v as { id: unknown }).id) : v ? String(v) : null)
@@ -73,6 +74,8 @@ export async function getSponsors<T = Record<string, unknown>>(payload: Payload,
 /** Creates or updates a listing owned by another plugin (listed right away). Returns its ID. */
 export async function upsertListing(payload: Payload, listing: ExternalListing): Promise<string> {
   const o = sponsorsOf(payload)
+  // Refused before anything is written, with the same rule as the field.
+  for (const w of [listing.website, listing.data?.website]) if (validateHttpUrl(w) !== true) throw new Error(`upsertListing: ${httpUrlMessage}`)
   const { docs } = await payload.find({
     collection: o.sponsors as CollectionSlug,
     where: { and: [{ source: { equals: listing.source } }, { externalRef: { equals: listing.externalRef } }] },
