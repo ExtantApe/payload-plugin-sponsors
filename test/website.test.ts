@@ -97,6 +97,8 @@ describe('safeHttpUrl', () => {
     expect(validateHttpUrl('')).toBe(true)
     expect(validateHttpUrl(null)).toBe(true)
     expect(validateHttpUrl(undefined)).toBe(true)
+    // Whitespace only is empty, as the field trims it.
+    expect(validateHttpUrl('  \t ')).toBe(true)
   })
 
   it.each(UNSAFE)('refuses %j', (value) => {
@@ -226,5 +228,8 @@ describe('reading a website stored before the check', () => {
     const after = (await payload.findByID({ collection: 'sponsors' as never, id: doc.id, depth: 0 })) as Doc
     expect(after.contacts[0].optedOut).toBe(true)
     expect(after.website).toBeNull()
+    // The save wrote null over the old value.
+    const raw = (await payload.db.findOne({ collection: 'sponsors', where: { id: { equals: doc.id } } })) as Doc
+    expect(raw.website ?? null).toBeNull()
   })
 })

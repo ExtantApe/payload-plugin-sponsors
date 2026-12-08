@@ -31,8 +31,10 @@ private contacts, and **sponsor updates written and sent from the admin**.
 - **Website links**: the website must start with `https://` or `http://` and can't hold a user
   name or password. Anything else is refused when it's saved, through the admin, REST, GraphQL,
   the Local API, bulk updates and `upsertListing()`. A value saved before this check that breaks
-  the rule reads back as `null`, so a page that links it never gets another kind of link. The
-  check is exported as `safeHttpUrl()` and `validateHttpUrl()` for your own fields.
+  the rule reads back as `null`, and the next save of that sponsor writes `null` over it. One
+  exception: `payload.findDistinct` (Local API only) skips read hooks, so it returns such an old
+  value as stored. The check doesn't strip zero-width or bidirectional characters and has no length
+  limit. It's exported as `safeHttpUrl()` and `validateHttpUrl()` for your own fields.
 - **Archive first**: archiving hides a sponsor from the public page and from updates while
   keeping their history; restore any time. Deleting stays available for mistakes.
 - **Overview** at `/admin/sponsors`: logos by tier, add, archive/restore, email sponsors.
