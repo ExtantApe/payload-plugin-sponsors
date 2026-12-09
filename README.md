@@ -10,8 +10,8 @@ private contacts, and **sponsor updates written and sent from the admin**.
 - **Tiers** (optional): Founding, Gold… with color, description and perks, ordered by drag and drop.
 - **Sponsor updates**: subject and rich-text body in the admin’s own editor; send to all
   current sponsors, chosen sponsors and/or whole tiers. "All current sponsors" means every
-  sponsor that isn't archived, listed on the public page or not. The admin shows who it will
-  reach and asks to confirm. Every contact gets their own email with a signed **opt-out link**;
+  sponsor that isn't archived, listed on the public page or not. The admin shows how many contacts
+  it will reach and asks to confirm. Every contact gets their own email with a signed **opt-out link**;
   opted-out contacts and archived sponsors are skipped. Each update keeps a report (counts per
   sponsor, never addresses) and can’t be sent twice: if two sends start at once, only one goes
   out and the other is refused.
@@ -28,7 +28,7 @@ private contacts, and **sponsor updates written and sent from the admin**.
   recoveries at once give one winner, and a send that wakes up after being recovered stops
   without emailing anyone else. One limit: if the server stops just after an email goes out
   but before it is recorded, that one contact can get the update twice.
-- **Website links**: the website must start with `https://` or `http://` and can't hold a user
+- **Website links**: the website can be left blank. If it's set, it must start with `https://` or `http://` and can't hold a user
   name or password. Anything else is refused when it's saved, through the admin, REST, GraphQL,
   the Local API, bulk updates and `upsertListing()`. A value saved before this check that breaks
   the rule reads back as `null`, and the next save of that sponsor writes `null` over it. One
@@ -63,6 +63,8 @@ npm install @extantape/payload-plugin-sponsors
 ```
 
 ```ts
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { buildConfig } from 'payload'
 import { sponsorsPlugin } from '@extantape/payload-plugin-sponsors'
 
 export default buildConfig({
@@ -72,7 +74,7 @@ export default buildConfig({
       canManage: ({ req }) => req.user?.role === 'admin',
       replyTo: 'partners@example.org',
       // Optional: your email layout around the update.
-      renderEmail: ({ html, text }) => ({ html: myLayout(html), text }),
+      renderEmail: ({ html, text }) => ({ html: `<div>${html}</div>`, text }),
     }),
   ],
 })
@@ -81,8 +83,11 @@ export default buildConfig({
 Show them on your site:
 
 ```ts
+import { getPayload } from 'payload'
 import { getSponsors } from '@extantape/payload-plugin-sponsors'
+import config from './payload.config'
 
+const payload = await getPayload({ config })
 const groups = await getSponsors(payload) // [{ tier: { name, … } | null, sponsors: [...] }]
 ```
 
@@ -117,7 +122,7 @@ doesn't escape as a 500; the request is refused. Nobody who isn't signed in is a
 | Tiers | Creates, edits, deletes | Reads |
 | Sponsor updates | Reads and writes | Nothing |
 | `recipients`, `send`, `archive`, `recover` endpoints | Allowed | 401 if not signed in, else 403 |
-| `/admin/sponsors` and its nav link | Shown | "You don't have access", no link |
+| `/admin/sponsors` and its nav link | Shown | "You don’t have access to sponsors.", no link |
 | Opt-out link | Anyone with a valid signed link | |
 
 Sponsors' read access is the one place that returns a query: a non-manager gets the plugin's own
