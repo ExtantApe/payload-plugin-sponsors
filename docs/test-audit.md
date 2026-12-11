@@ -4,7 +4,7 @@ Newest first.
 
 ## 2026-12-11: backslashes and invisible characters in website addresses
 
-Suite: 88 tests before, 144 after (25 of those added 2026-12-11 for the host rules after a security review) (31 new at the end of `test/website.test.ts`).
+Suite: 88 tests before, 158 after (39 of those added 2026-12-11 for the host rules after a security review) (31 new at the end of `test/website.test.ts`).
 
 - **Promise.** The web address check refuses backslashes and Unicode format characters (bidirectional, zero-width, soft hyphen, tag block, BOM). Internationalized text, emoji and a percent-encoded backslash still pass.
 - **Gap found.** A backslash after the host, and any invisible character, were stored as typed.
