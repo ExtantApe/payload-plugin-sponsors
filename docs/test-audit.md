@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-11: backslashes and invisible characters in website addresses
+
+Suite: 88 tests before, 119 after (31 new at the end of `test/website.test.ts`).
+
+- **Promise.** The web address check refuses backslashes and Unicode format characters (bidirectional, zero-width, soft hyphen, tag block, BOM). Internationalized text, emoji and a percent-encoded backslash still pass.
+- **Gap found.** A backslash after the host, and any invisible character, were stored as typed.
+- **Added (31).** Refused values for a backslash in five places, twenty invisible characters and a BOM before the scheme, and five values that must still pass. The refused table fails on the old check.
+
 ## 2026-12-08: website links
 
 Suite: 29 tests before, 88 after. `test/website.test.ts` (59 tests, 48 of them one per unsafe value: once for the check itself, once through the Local API) on a real Payload with an in-memory MongoDB.
