@@ -5,7 +5,7 @@ private contacts, and **sponsor updates written and sent from the admin**.
 
 - **Sponsors**: name, logo, website, attribution line, summary, since, tier, and a
   “Show on the public page” switch. Ordered by drag and drop in the admin; new sponsors are
-  placed alphabetically, so the default order is A–Z. **Contacts** (one or more emails per sponsor) are visible
+  placed alphabetically, so the default order is A–Z. **Contacts** (any number per sponsor) are visible
   to managers only, never in the public API.
 - **Tiers** (optional): Founding, Gold… with color, description and perks, ordered by drag and drop.
 - **Sponsor updates**: subject and rich-text body in the admin’s own editor; send to all
@@ -13,21 +13,21 @@ private contacts, and **sponsor updates written and sent from the admin**.
   sponsor that isn't archived, listed on the public page or not. The admin shows how many contacts
   it will reach and asks to confirm. Every contact gets their own email with a signed **opt-out link**;
   opted-out contacts and archived sponsors are skipped. Each update keeps a report (counts per
-  sponsor, never addresses) and can’t be sent twice: if two sends start at once, only one goes
+  sponsor, never addresses). A **Sent** update can’t be sent again. If two sends start at once, only one goes
   out and the other is refused.
-- **When a send doesn't finish**: if a delivery fails, or something breaks partway, the update is
-  marked **Partly sent** (or **Failed** if nobody got it) and the report says so. Sending it again
-  reaches only the contacts who haven't had it; nobody gets it twice. The update remembers who
+- **When a send doesn't finish**: if a delivery fails or the send hits an error and saves its report,
+  the update is marked **Partly sent** (or **Failed** if it has no recorded deliveries). Sending it again
+  skips contacts whose delivery was recorded. The update remembers who
   had it as keyed hashes, not addresses.
 - **When the server stops mid-send**: the update stays **Sending**. A send records each email
   as it goes and refreshes a timestamp before each one, so after 30 minutes with no progress
   (`staleSendMinutes`) the update's sidebar says "Sending stopped: recover it to finish", with a
   **Recover** button. No background job is involved; the check runs when the page loads.
-  Recovering marks it **Partly sent**, or **Failed** if nobody had it yet, and sending it again
-  reaches only the rest. A send that is still making progress can't be recovered, two
+  Recovering marks it **Partly sent**, or **Failed** if no deliveries were recorded. Sending it again
+  skips recorded deliveries. A send that is still making progress can't be recovered, two
   recoveries at once give one winner, and a send that wakes up after being recovered stops
-  without emailing anyone else. One limit: if the server stops just after an email goes out
-  but before it is recorded, that one contact can get the update twice.
+  before starting another email. An email already in progress can still go out. A contact can get
+  the update twice if their first delivery goes out before the send stops and is never recorded.
 - **Website links**: the website can be left blank. If it's set, it must start with `https://` or `http://` and can't hold a user
   name or password. Anything else is refused when it's saved, through the admin, REST, GraphQL,
   the Local API, bulk updates and `upsertListing()`. A value saved before this check that breaks
@@ -69,9 +69,13 @@ import { sponsorsPlugin } from '@extantape/payload-plugin-sponsors'
 
 export default buildConfig({
   editor: lexicalEditor(),
+  collections: [
+    { slug: 'users', auth: true, fields: [{ name: 'role', type: 'text' }] },
+    { slug: 'media', upload: true, fields: [] },
+  ],
   plugins: [
     sponsorsPlugin({
-      canManage: ({ req }) => req.user?.role === 'admin',
+      canManage: ({ req }) => !!req.user && 'role' in req.user && req.user.role === 'admin',
       replyTo: 'partners@example.org',
       // Optional: your email layout around the update.
       renderEmail: ({ html, text }) => ({ html: `<div>${html}</div>`, text }),
