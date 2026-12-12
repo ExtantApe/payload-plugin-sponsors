@@ -60,7 +60,7 @@
     "react": ">=19"
   },
   "devDependencies": {
-    "@payloadcms/db-mongodb": "3.92.1",
+    "@payloadcms/db-mongodb": "3.96.0",
     "@payloadcms/next": "3.92.1",
     "@payloadcms/richtext-lexical": "3.92.1",
     "@payloadcms/ui": "3.92.1",
