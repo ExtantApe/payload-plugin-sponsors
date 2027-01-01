@@ -36,7 +36,7 @@ export async function SponsorsView({ initPageResult, params, searchParams }: Adm
           {d.name}
         </a>
         <span style={{ display: 'block', opacity: 0.7, fontSize: 13 }}>
-          {d.archivedAt ? 'Archived' : d.listed ? 'On the public page' : 'Hidden (not yet shown)'} · {(d.contacts ?? []).length} contact{(d.contacts ?? []).length === 1 ? '' : 's'}
+          {d.archivedAt ? 'Archived' : d.listed ? 'On the public page' : 'Hidden'} · {(d.contacts ?? []).length} contact{(d.contacts ?? []).length === 1 ? '' : 's'}
         </span>
       </span>
       <ArchiveButton id={d.id} archived={Boolean(d.archivedAt)} apiBase={apiBase} />
