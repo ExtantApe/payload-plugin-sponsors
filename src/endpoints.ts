@@ -9,6 +9,18 @@ const allowed = async (req: PayloadRequest) => {
   if (!(await isManager(sponsorsOf(req.payload), req))) throw new APIError('Not allowed.', 403, undefined, true)
 }
 
+/**
+ * The target document, read as the caller: the collection's own access applies, including any
+ * narrowing the host adds (a multi-tenant plugin keeping each user to their own site). A document
+ * the caller can't read answers 404, the same as one that doesn't exist. Single-site installs read
+ * exactly what they did before, since a manager's read access is `true`.
+ */
+const readAsCaller = async (req: PayloadRequest, collection: string) => {
+  const doc = await req.payload.findByID({ collection: collection as never, id: String(req.routeParams?.id), depth: 0, overrideAccess: false, user: req.user, req, disableErrors: true })
+  if (!doc) throw new APIError('Not found.', 404, undefined, true)
+  return doc
+}
+
 /** GET /api/<updates>/:id/recipients: who an update would reach (for the confirm dialog). */
 export const recipientsEndpoint: Endpoint = {
   path: '/:id/recipients',
@@ -16,7 +28,7 @@ export const recipientsEndpoint: Endpoint = {
   handler: async (req) => {
     await allowed(req)
     const o = sponsorsOf(req.payload)
-    const update = await req.payload.findByID({ collection: o.updates as never, id: String(req.routeParams?.id), depth: 0, overrideAccess: true })
+    const update = await readAsCaller(req, o.updates)
     const sponsors = await recipientsOf(req.payload, update as never)
     // After a partly finished send, count only those still to reach.
     const saved = (update as { delivered?: unknown }).delivered
@@ -34,6 +46,7 @@ export const sendEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     await allowed(req)
+    await readAsCaller(req, sponsorsOf(req.payload).updates)
     try {
       return Response.json(await sendUpdate(req.payload, String(req.routeParams?.id), req.user?.id))
     } catch (error) {
@@ -51,6 +64,7 @@ export const recoverEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     await allowed(req)
+    await readAsCaller(req, sponsorsOf(req.payload).updates)
     try {
       return Response.json(await recoverSend(req.payload, String(req.routeParams?.id)))
     } catch (error) {
@@ -65,6 +79,7 @@ export const archiveEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     await allowed(req)
+    await readAsCaller(req, sponsorsOf(req.payload).sponsors)
     const body = (await req.json?.().catch(() => ({}))) as { archived?: boolean }
     await setArchived(req.payload, String(req.routeParams?.id), body?.archived !== false)
     return Response.json({ ok: true })

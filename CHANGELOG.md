@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.4 (2027-01-01)
 
 - The sponsor list reads "Hidden" for a sponsor that isn't on the public page.
+- The send, recover, recipients and archive endpoints now read their update or sponsor with the signed-in user's own collection access, including any site scope the host adds (a multi-tenant plugin, say). A manager reaches only the updates and sponsors they can read; anything else, and an id that doesn't exist, answers 404 and changes nothing. No config change is needed. On a single-site install a manager reaches everything, as before. A missing update on send now answers 404 instead of 400. The default `canManage` is unchanged.
+
+Tested: new `test/site-scope.test.ts` (3 tests) with a made-up two-site host that narrows collection access by a `site` field the way a multi-tenant plugin does: a manager of one site gets 404 from all four endpoints on the other site's update and sponsor, with no email sent and nothing changed; the same manager uses all four on their own site's; unknown ids answer 404. The new tests failed on the previous code. Every test file was run on its own with `--maxWorkers=1` (161 tests, all passing), on Payload 3.92 with an in-memory MongoDB, plus the typecheck, build and the leak check.
+Not tested: `@payloadcms/plugin-multi-tenant` itself (its access wrapping was imitated, not installed), Postgres, and a real admin in a browser. Which sponsors an update set to all current sponsors reaches on a multi-site install is unchanged.
 
 ## 0.3.3 (2026-12-11)
 
