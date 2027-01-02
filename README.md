@@ -50,7 +50,7 @@ private contacts, and **sponsor updates written and sent from the admin**.
 **Works with:**
 
 - **Membership** (`@extantape/payload-plugin-membership`): from Membership's `onStatusChange`, your site calls `upsertListing()` and `retireListing()`, so members of a tier marked "Members are listed as sponsors" show up here and leave when they cancel. Neither plugin imports the other.
-- **Multi-tenant** (`@payloadcms/plugin-multi-tenant`): add the tenant field with `overrides` and set `scopeField`, and new sponsors are placed A–Z within their own site. The send, recover, recipients and archive endpoints read their update or sponsor with the signed-in user's own collection access, so a manager only reaches their own site's, and anything else answers 404.
+- **Multi-tenant** (`@payloadcms/plugin-multi-tenant`): add the tenant field with `overrides` and set `scopeField`, and new sponsors are placed A–Z within their own site. The send, recover and archive endpoints need the collection's update access for that update or sponsor, and the recipients endpoint needs read access, each as the signed-in manager. Whatever site scope your access rules add applies, and a refusal answers 404.
 
 **Color Theory.** No direct link. Its admin screens use Payload's `--theme-*` colors, so they follow Color Theory's admin colors when its `applyToAdmin` option is on.
 

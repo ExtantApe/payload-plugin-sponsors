@@ -1,4 +1,4 @@
-import { APIError, type Endpoint, type PayloadRequest } from 'payload'
+import { APIError, type Endpoint, type PayloadRequest, type Where } from 'payload'
 
 import { isManager } from './access.js'
 import { deliveryKey, isStuck, optOut, recipientsOf, recoverSend, sendUpdate, setArchived, sponsorsOf } from './api.js'
@@ -9,16 +9,39 @@ const allowed = async (req: PayloadRequest) => {
   if (!(await isManager(sponsorsOf(req.payload), req))) throw new APIError('Not allowed.', 403, undefined, true)
 }
 
+const notFound = () => new APIError('Not found.', 404, undefined, true)
+
 /**
- * The target document, read as the caller: the collection's own access applies, including any
- * narrowing the host adds (a multi-tenant plugin keeping each user to their own site). A document
- * the caller can't read answers 404, the same as one that doesn't exist. Single-site installs read
- * exactly what they did before, since a manager's read access is `true`.
+ * The target document, read as the caller: the collection's own read access applies, including
+ * any narrowing the host adds (a multi-tenant plugin keeping each user to their own site). A
+ * document the caller can't read answers 404, the same as one that doesn't exist.
  */
 const readAsCaller = async (req: PayloadRequest, collection: string) => {
   const doc = await req.payload.findByID({ collection: collection as never, id: String(req.routeParams?.id), depth: 0, overrideAccess: false, user: req.user, req, disableErrors: true })
-  if (!doc) throw new APIError('Not found.', 404, undefined, true)
+  if (!doc) throw notFound()
   return doc
+}
+
+/**
+ * For endpoints that change the document: the collection's own update access must allow this
+ * document. Exactly `true` allows any document; a query allows the documents it matches; anything
+ * else, a thrown error included, allows none. A document the caller can't update answers 404, the
+ * same as one that doesn't exist. Single-site installs pass as before, since a manager's update
+ * access is `true`.
+ */
+const mayUpdate = async (req: PayloadRequest, collection: string) => {
+  const id = String(req.routeParams?.id)
+  const rule = req.payload.collections[collection as never]?.config.access?.update
+  let answer: unknown
+  try {
+    answer = rule ? await rule({ req, id } as never) : Boolean(req.user)
+  } catch {
+    answer = false
+  }
+  const scope = answer === true ? null : answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as Where) : undefined
+  if (scope === undefined) throw notFound()
+  const { totalDocs } = await req.payload.count({ collection: collection as never, where: { and: [{ id: { equals: id } }, ...(scope ? [scope] : [])] }, overrideAccess: true, req })
+  if (totalDocs !== 1) throw notFound()
 }
 
 /** GET /api/<updates>/:id/recipients: who an update would reach (for the confirm dialog). */
@@ -46,7 +69,7 @@ export const sendEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     await allowed(req)
-    await readAsCaller(req, sponsorsOf(req.payload).updates)
+    await mayUpdate(req, sponsorsOf(req.payload).updates)
     try {
       return Response.json(await sendUpdate(req.payload, String(req.routeParams?.id), req.user?.id))
     } catch (error) {
@@ -64,7 +87,7 @@ export const recoverEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     await allowed(req)
-    await readAsCaller(req, sponsorsOf(req.payload).updates)
+    await mayUpdate(req, sponsorsOf(req.payload).updates)
     try {
       return Response.json(await recoverSend(req.payload, String(req.routeParams?.id)))
     } catch (error) {
@@ -79,7 +102,7 @@ export const archiveEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     await allowed(req)
-    await readAsCaller(req, sponsorsOf(req.payload).sponsors)
+    await mayUpdate(req, sponsorsOf(req.payload).sponsors)
     const body = (await req.json?.().catch(() => ({}))) as { archived?: boolean }
     await setArchived(req.payload, String(req.routeParams?.id), body?.archived !== false)
     return Response.json({ ok: true })
