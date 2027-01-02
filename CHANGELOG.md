@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.4 (2027-01-01)
 
 - The sponsor list reads "Hidden" for a sponsor that isn't on the public page.
+- The send, recover and archive endpoints now need the collection's own update access for that update or sponsor, and the recipients endpoint needs its read access, both checked as the signed-in manager after `canManage`. Update access allows a document when it answers exactly `true`, or a query that matches the document; anything else, a thrown error included, refuses. Any site scope the host adds to those rules (a multi-tenant plugin, say) therefore applies. A refusal, or an id that doesn't exist, answers 404 and changes nothing. No config change is needed. On a single-site install a manager's access is `true`, so they reach everything, as before. A missing update on send now answers 404 instead of 400. The default `canManage` is unchanged.
+
+Tested: new `test/site-scope.test.ts` (5 tests) with two made-up hosts that narrow collection access by a `site` field the way a multi-tenant plugin does. On a host that scopes reads and writes, a manager of one site gets 404 from all four endpoints on the other site's update and sponsor, with no email sent and nothing changed, and uses all four on their own site's; unknown and malformed ids answer 404. On a host that keeps reads open across sites and scopes only writes, archive, send and recover on the other site's documents answer 404 and change nothing, recipients still answers, and all four work on the manager's own site. The new tests failed on the previous code. Every test file was run on its own with `--maxWorkers=1` (163 tests, all passing), on Payload 3.97 with an in-memory MongoDB, plus the typecheck, build and the leak check.
+Not tested: `@payloadcms/plugin-multi-tenant` itself (its access wrapping was imitated, not installed), update access that reads the request body (the check passes no `data`), Postgres, and a real admin in a browser. Which sponsors an update set to all current sponsors reaches on a multi-site install is unchanged.
 
 ## 0.3.3 (2026-12-11)
 
